@@ -282,6 +282,13 @@ input[type="date"]{color-scheme:dark;}
 
 <div class="page active" id="page-products">
 
+  <div style="display:flex; justify-content:flex-end; margin-bottom:16px;">
+    <button class="btn btn-sm btn-success" onclick="downloadProductReport()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download Product Report (CSV)
+    </button>
+  </div>
+
   <div class="section brand-v">
     <div class="section-header">
       <div class="section-title viblizz-title"><span style="color:var(--viblizz);">🟡 VIBLIZZ</span> — Add Product</div>
@@ -318,6 +325,8 @@ input[type="date"]{color-scheme:dark;}
       <div class="section-title viblizz-title">Viblizz Product List</div>
       <div class="flex gap-8 items-center">
         <span id="v-count-lbl" class="text-sm text-muted">0 products</span>
+        <button class="btn btn-sm btn-success" onclick="toggleAllProducts('viblizz', true)" id="v-enable-btn" style="display:none;">Enable All</button>
+        <button class="btn btn-sm" onclick="toggleAllProducts('viblizz', false)" id="v-disable-btn" style="display:none;">Disable All</button>
         <button class="btn btn-sm btn-danger" onclick="clearAllProducts('viblizz')" id="v-clear-btn" style="display:none;">Clear All</button>
       </div>
     </div>
@@ -359,6 +368,8 @@ input[type="date"]{color-scheme:dark;}
       <div class="section-title domora-title">Domora Product List</div>
       <div class="flex gap-8 items-center">
         <span id="d-count-lbl" class="text-sm text-muted">0 products</span>
+        <button class="btn btn-sm btn-success" onclick="toggleAllProducts('domora', true)" id="d-enable-btn" style="display:none;">Enable All</button>
+        <button class="btn btn-sm" onclick="toggleAllProducts('domora', false)" id="d-disable-btn" style="display:none;">Disable All</button>
         <button class="btn btn-sm btn-danger" onclick="clearAllProducts('domora')" id="d-clear-btn" style="display:none;">Clear All</button>
       </div>
     </div>
@@ -554,7 +565,7 @@ function eh(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').repla
 function ej(s){return s.replace(/\\/g,'\\\\').replace(/`/g,'\\`').replace(/\$/g,'\\$');}
 function cfg(){return {domain:document.getElementById('set-domain').value||'amazon.in',prefix:document.getElementById('set-prefix').value};}
 function amzLink(asin,domain){if(!asin||asin==='—') return null;return 'https://www.'+domain+'/dp/'+asin;}
-// FIX: Force key to be safe for Firebase (strips periods and special chars)
+// Force key to be safe for Firebase
 function tKey(fid,pid){return 'f'+fid+'_p'+String(pid).replace(/[\.\#\$\[\]\/]/g, '');}
 function colorFor(f){return f.id%COLORS.length;}
 
@@ -568,6 +579,31 @@ function switchTab(name){
 }
 
 // ===================== PRODUCTS =====================
+window.downloadProductReport = function() {
+  if(!viblizz.length && !domora.length) {
+    alert("No products to export.");
+    return;
+  }
+  var csv = "Brand,ASIN,SKU,Product Name,Status\n";
+  var formatRow = function(p) {
+    var name = p.name ? p.name.replace(/"/g, '""') : '';
+    var status = p.active !== false ? 'Active' : 'Disabled';
+    return p.brand + ',' + p.asin + ',' + p.sku + ',"' + name + '",' + status + '\n';
+  };
+  viblizz.forEach(function(p) { csv += formatRow(p); });
+  domora.forEach(function(p) { csv += formatRow(p); });
+  
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var link = document.createElement("a");
+  var url = URL.createObjectURL(blob);
+  link.setAttribute("href", url);
+  link.setAttribute("download", "Product_Report_" + new Date().toISOString().split('T')[0] + ".csv");
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+};
+
 function addProduct(brand){
   var prefix=brand==='viblizz'?'v':'d';
   var asin=document.getElementById(prefix+'-asin').value.trim().toUpperCase();
@@ -575,8 +611,8 @@ function addProduct(brand){
   var name=document.getElementById(prefix+'-name').value.trim();
   if(!asin&&!sku&&!name){alert('Please enter at least ASIN, SKU, or Product Name.');return;}
   var arr=brand==='viblizz'?viblizz:domora;
-  // FIX: Safe integer IDs instead of floats
-  arr.push({id:Math.floor(Date.now() + Math.random() * 100000),asin:asin||'—',sku:sku||'—',name:name||'Unnamed Product',brand:brand});
+  // Added active:true by default
+  arr.push({id:Math.floor(Date.now() + Math.random() * 100000),asin:asin||'—',sku:sku||'—',name:name||'Unnamed Product',brand:brand, active:true});
   clearProductForm(brand);
   renderBrand(brand);
   updateStats();
@@ -602,6 +638,26 @@ function clearAllProducts(brand){
   updateStats();
   saveToFirebase();
 }
+
+// Toggle Single Product
+window.toggleProduct = function(brand, id, val) {
+  var arr = brand === 'viblizz' ? viblizz : domora;
+  var p = arr.find(function(p) { return String(p.id) === String(id); });
+  if (p) p.active = val;
+  renderBrand(brand);
+  updateStats();
+  saveToFirebase();
+};
+
+// Bulk Toggle Products
+window.toggleAllProducts = function(brand, val) {
+  var arr = brand === 'viblizz' ? viblizz : domora;
+  arr.forEach(function(p) { p.active = val; });
+  renderBrand(brand);
+  updateStats();
+  saveToFirebase();
+};
+
 function toggleBulk(id){var el=document.getElementById(id);el.style.display=el.style.display==='none'?'':'none';}
 function bulkImport(brand){
   var prefix=brand==='viblizz'?'v':'d';
@@ -610,8 +666,7 @@ function bulkImport(brand){
   var arr=brand==='viblizz'?viblizz:domora;
   raw.split('\n').filter(function(l){return l.trim();}).forEach(function(line){
     var parts=line.split(',').map(function(s){return s.trim();});
-    // FIX: Safe integer IDs
-    arr.push({id:Math.floor(Date.now() + Math.random() * 100000),asin:(parts[0]||'—').toUpperCase(),sku:parts[1]||'—',name:parts.slice(2).join(',').trim()||'Unnamed Product',brand:brand});
+    arr.push({id:Math.floor(Date.now() + Math.random() * 100000),asin:(parts[0]||'—').toUpperCase(),sku:parts[1]||'—',name:parts.slice(2).join(',').trim()||'Unnamed Product',brand:brand, active:true});
   });
   document.getElementById(prefix+'-bulk-data').value='';
   renderBrand(brand);
@@ -644,8 +699,15 @@ function renderBrand(brand){
   var listEl=document.getElementById(prefix+'-products-list');
   var countEl=document.getElementById(prefix+'-count-lbl');
   var clearBtn=document.getElementById(prefix+'-clear-btn');
+  var enableBtn=document.getElementById(prefix+'-enable-btn');
+  var disableBtn=document.getElementById(prefix+'-disable-btn');
+  
   countEl.textContent=arr.length+' product'+(arr.length!==1?'s':'');
+  
   clearBtn.style.display=arr.length?'inline-flex':'none';
+  enableBtn.style.display=arr.length?'inline-flex':'none';
+  disableBtn.style.display=arr.length?'inline-flex':'none';
+  
   if(!arr.length){
     listEl.innerHTML='<div class="empty-state" style="padding:30px 20px;"><div class="empty-icon" style="font-size:28px;">'+(brand==='viblizz'?'🟡':'🟣')+'</div><div class="empty-title" style="font-size:13px;">No '+brand+' products yet</div></div>';
     return;
@@ -653,17 +715,26 @@ function renderBrand(brand){
   var s=cfg();
   var rows=arr.map(function(p,i){
     var link=amzLink(p.asin,s.domain);
-    return '<tr>'+
+    var isActive = p.active !== false; // defaults to true
+    return '<tr'+(!isActive?' style="opacity:0.42;filter:grayscale(0.5);"':'')+'>'+
       '<td style="font-family:\'Space Mono\',monospace;font-size:10px;color:var(--text3);">'+String(i+1).padStart(2,'0')+'</td>'+
       '<td>'+(brand==='viblizz'?'<span class="brand-v">VIBLIZZ</span>':'<span class="brand-d">DOMORA</span>')+'</td>'+
       '<td>'+(p.asin!=='—'?'<span class="asin-badge">'+eh(p.asin)+'</span>':'<span style="color:var(--text3)">—</span>')+'</td>'+
       '<td>'+(link?'<a class="amz-link" href="'+link+'" target="_blank"><svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Buy</a>':'<span style="color:var(--text3);font-size:10px;">No ASIN</span>')+'</td>'+
       '<td>'+(p.sku!=='—'?'<span class="sku-badge">'+eh(p.sku)+'</span>':'<span style="color:var(--text3)">—</span>')+'</td>'+
       '<td style="font-size:12px;">'+eh(p.name)+'</td>'+
+      '<td>'+
+        '<div class="toggle-wrap" title="'+(isActive?'Active — click to disable':'Disabled — click to enable')+'">'+
+          '<label class="toggle">'+
+            '<input type="checkbox" '+(isActive?'checked':'')+' onchange="toggleProduct(\''+brand+'\',\''+p.id+'\',this.checked)">'+
+            '<span class="toggle-slider"></span>'+
+          '</label>'+
+        '</div>'+
+      '</td>'+
       '<td><button class="btn btn-danger" onclick="removeProduct(\''+brand+'\',\''+p.id+'\')">✕</button></td>'+
     '</tr>';
   }).join('');
-  listEl.innerHTML='<table class="products-table"><thead><tr><th>#</th><th>Brand</th><th>ASIN</th><th>Link</th><th>SKU</th><th>Product Name</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
+  listEl.innerHTML='<table class="products-table"><thead><tr><th>#</th><th>Brand</th><th>ASIN</th><th>Link</th><th>SKU</th><th>Product Name</th><th>Active</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
 }
 
 // ===================== FRIENDS =====================
@@ -773,11 +844,14 @@ function generateSchedule(){
         return e.friend === friend.name;
     }).map(function(e){return e.asin.toUpperCase();}));
 
+    // Filter to only INCLUDE Active products
     var vAvail = viblizz.filter(function(p){
+        if (p.active === false) return false;
         var safeId = String(p.id).replace(/[\.\#\$\[\]\/]/g, '');
         return !tracked.has(safeId) && !usedInThisBatch.has(p.id) && (p.asin==='—' || !extAsinsForFriend.has(p.asin));
     });
     var dAvail = domora.filter(function(p){
+        if (p.active === false) return false;
         var safeId = String(p.id).replace(/[\.\#\$\[\]\/]/g, '');
         return !tracked.has(safeId) && !usedInThisBatch.has(p.id) && (p.asin==='—' || !extAsinsForFriend.has(p.asin));
     });
@@ -793,7 +867,6 @@ function generateSchedule(){
       generatedAny = true;
       allItems.forEach(function(item){ 
           usedInThisBatch.add(item.id); 
-          // FIX: Save product details into the tracker snapshot so it survives product deletion
           trackerData[tKey(friend.id, item.id)] = {
               price:'', 
               orderId:'', 
@@ -816,7 +889,7 @@ function generateSchedule(){
   });
 
   if(!generatedAny) {
-      alert("No new products could be assigned. All friends either have every available product in their tracker, or products are restricted by the external orders list.");
+      alert("No new active products could be assigned. All friends either have every available active product in their tracker, or products are restricted by the external orders list.");
       return;
   }
 
@@ -989,7 +1062,6 @@ function renderTracker(){
       if(filterFriend !== '' && String(f.id) !== filterFriend) return;
       var rows = [];
       
-      // FIX: Read directly from trackerData database, not the active product pool
       Object.keys(trackerData).forEach(function(k) {
           if(k.indexOf('f' + f.id + '_p') === 0) {
               var t = trackerData[k];
@@ -998,7 +1070,6 @@ function renderTracker(){
               var pid = k.substring(k.indexOf('_p') + 2);
               var item = { id: pid, name: t.name, asin: t.asin, sku: t.sku, brand: t.brand };
               
-              // Fallback if data was generated before this update
               if(!item.name) {
                   var found = [].concat(viblizz, domora).find(function(p){ return String(p.id) === String(pid); });
                   if(found) { item = found; } 
@@ -1048,11 +1119,16 @@ function renderTracker(){
           '<div class="order-avatar fc'+ci+'" style="width:36px;height:36px;font-size:11px;background:'+COLORS[ci]+'22;color:'+COLORS[ci]+';border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:\'Space Mono\',monospace;font-weight:700;flex-shrink:0;">'+initials(block.friend.name)+'</div>'+
           (function(){
             var fid2=block.friend.id;
-            var totalAll=viblizz.length+domora.length;
+            
+            // Only count active products towards the total products they can buy
+            var totalV = viblizz.filter(function(p){ return p.active !== false; }).length;
+            var totalD = domora.filter(function(p){ return p.active !== false; }).length;
+            var totalAll = totalV + totalD;
+            
             var extCount = externalOrders.filter(function(e){ return e.friend === block.friend.name; }).length;
             totalAll -= extCount; 
             var trackedCount=Object.keys(trackerData).filter(function(k){return k.indexOf('f'+fid2+'_p')===0;}).length;
-            // FIX: Prevent negative remaining items if products are deleted from main list but exist in tracker
+            
             if (totalAll < trackedCount) totalAll = trackedCount; 
             
             var remainCount=totalAll-trackedCount;
@@ -1061,7 +1137,7 @@ function renderTracker(){
               '<div style="flex:1;height:4px;background:var(--border);border-radius:2px;max-width:120px;">'+
                 '<div style="height:100%;width:'+pct+'%;background:var(--success);border-radius:2px;transition:width 0.4s;"></div>'+
               '</div>'+
-              '<span style="font-size:9px;color:var(--text3);">'+trackedCount+'/'+totalAll+' in Tracker &middot; '+remainCount+' products left to give</span>'+
+              '<span style="font-size:9px;color:var(--text3);">'+trackedCount+'/'+totalAll+' in Tracker &middot; '+remainCount+' active products left to give</span>'+
             '</div>';
             return '<div>'+
               '<div class="tfriend-name">'+eh(block.friend.name)+'</div>'+
