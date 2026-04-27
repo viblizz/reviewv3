@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReviewOrder Manager v3 + Firebase Sync</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0f14;--surface:#161922;--surface2:#1e2330;--surface3:#252d3d;
+  --border:#2a3248;--border2:#3a4562;
+  --accent:#f59e0b;--accent2:#fbbf24;--accent-dim:rgba(245,158,11,0.12);
+  --text:#e8eaf0;--text2:#8b92a8;--text3:#4a5270;
+  --success:#10b981;--success-dim:rgba(16,185,129,0.12);
+  --danger:#ef4444;--danger-dim:rgba(239,68,68,0.1);
+  --info:#3b82f6;--info-dim:rgba(59,130,246,0.12);
+  --purple:#a78bfa;--purple-dim:rgba(167,139,250,0.12);
+  --viblizz:#f59e0b;--viblizz-dim:rgba(245,158,11,0.13);--viblizz-border:rgba(245,158,11,0.25);
+  --domora:#a78bfa;--domora-dim:rgba(167,139,250,0.13);--domora-border:rgba(167,139,250,0.25);
+  --r:8px;--r2:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;min-height:100vh;line-height:1.6;}
+
+/* HEADER */
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:34px;height:34px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;}
+.logo-icon svg{width:18px;height:18px;fill:#000;}
+.logo-text{font-family:'Space Mono',monospace;font-size:14px;font-weight:700;letter-spacing:-0.5px;}
+.logo-sub{font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;}
+.header-stats{display:flex;gap:20px;}
+.hstat{text-align:right;}
+.hstat-val{font-family:'Space Mono',monospace;font-size:17px;font-weight:700;color:var(--accent);}
+.hstat-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;}
+.cloud-status{font-size:10px;font-family:'Space Mono',monospace;color:var(--text3);display:flex;align-items:center;gap:6px;background:var(--surface2);padding:4px 8px;border-radius:4px;border:1px solid var(--border);}
+.cloud-status.active{color:var(--success);border-color:var(--success-dim);background:var(--success-dim);}
+
+/* TABS */
+.tabs{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;display:flex;gap:2px;overflow-x:auto;}
+.tab{padding:12px 14px;cursor:pointer;font-size:12px;font-weight:500;color:var(--text2);border-bottom:2px solid transparent;transition:all 0.2s;display:flex;align-items:center;gap:6px;background:none;border-top:none;border-left:none;border-right:none;font-family:inherit;white-space:nowrap;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.tab-badge{background:var(--accent-dim);color:var(--accent);font-size:9px;font-family:'Space Mono',monospace;padding:2px 5px;border-radius:4px;min-width:18px;text-align:center;}
+.tab-badge.green{background:var(--success-dim);color:var(--success);}
+.tab-badge.purple{background:var(--purple-dim);color:var(--purple);}
+
+/* PAGES */
+.page{display:none;padding:24px 28px;max-width:1260px;margin:0 auto;}
+.page.active{display:block;}
+
+/* SECTIONS */
+.section{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:18px;overflow:hidden;}
+.section-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.section-title{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text2);display:flex;align-items:center;gap:8px;}
+.section-title::before{content:'';width:3px;height:13px;background:var(--accent);border-radius:2px;}
+.section-title.viblizz-title::before{background:var(--viblizz);}
+.section-title.domora-title::before{background:var(--domora);}
+.section-body{padding:18px;}
+.section.brand-v{border-color:var(--viblizz-border);}
+.section.brand-d{border-color:var(--domora-border);}
+
+/* FORMS */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 2fr;gap:12px;margin-bottom:12px;}
+.form-row-4{display:grid;grid-template-columns:1fr 1fr 1fr 2fr;gap:12px;margin-bottom:12px;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+label{font-size:10px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.8px;}
+input,select,textarea{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:inherit;font-size:13px;padding:8px 11px;transition:border-color 0.2s;width:100%;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim);}
+input::placeholder{color:var(--text3);}
+textarea{resize:vertical;min-height:75px;}
+select option{background:var(--surface2);}
+
+/* BUTTONS */
+.btn{padding:8px 16px;border-radius:var(--r);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:var(--surface2);color:var(--text);transition:all 0.2s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.btn:hover{background:var(--surface3);}
+.btn:active{transform:scale(0.98);}
+.btn-primary{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600;}
+.btn-primary:hover{background:var(--accent2);}
+.btn-domora{background:var(--domora-dim);color:var(--domora);border-color:var(--domora-border);font-weight:600;}
+.btn-domora:hover{background:rgba(167,139,250,0.22);}
+.btn-success{background:var(--success-dim);color:var(--success);border-color:rgba(16,185,129,0.3);}
+.btn-danger{background:transparent;color:var(--danger);border-color:#3a2020;font-size:11px;padding:4px 9px;}
+.btn-sm{padding:5px 11px;font-size:11px;}
+.btn-tpl{background:var(--surface3);color:var(--text2);border-color:var(--border);font-size:11px;}
+.btn-tpl:hover{color:var(--text);}
+
+/* TABLES */
+.products-table{width:100%;border-collapse:collapse;font-size:12px;}
+.products-table th{text-align:left;padding:9px 11px;font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);background:var(--surface2);}
+.products-table td{padding:9px 11px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.products-table tr:last-child td{border-bottom:none;}
+.products-table tr:hover td{background:rgba(255,255,255,0.02);}
+.asin-badge{font-family:'Space Mono',monospace;font-size:10px;background:var(--info-dim);color:var(--info);padding:2px 6px;border-radius:4px;}
+.sku-badge{font-family:'Space Mono',monospace;font-size:10px;background:var(--purple-dim);color:var(--purple);padding:2px 6px;border-radius:4px;}
+.amz-link{display:inline-flex;align-items:center;gap:3px;font-family:'Space Mono',monospace;font-size:10px;color:var(--accent);text-decoration:none;background:var(--accent-dim);padding:2px 7px;border-radius:4px;border:1px solid rgba(245,158,11,0.2);}
+.amz-link:hover{background:rgba(245,158,11,0.22);}
+.amz-link svg{width:9px;height:9px;stroke:currentColor;fill:none;stroke-width:2;}
+
+/* BRAND BADGES */
+.brand-v{display:inline-flex;align-items:center;gap:3px;background:var(--viblizz-dim);color:var(--viblizz);font-family:'Space Mono',monospace;font-size:8px;padding:1px 6px;border-radius:4px;font-weight:700;border:1px solid var(--viblizz-border);letter-spacing:0.5px;}
+.brand-d{display:inline-flex;align-items:center;gap:3px;background:var(--domora-dim);color:var(--domora);font-family:'Space Mono',monospace;font-size:8px;padding:1px 6px;border-radius:4px;font-weight:700;border:1px solid var(--domora-border);letter-spacing:0.5px;}
+.ext-badge{background:var(--danger-dim);color:var(--danger);font-family:'Space Mono',monospace;font-size:8px;padding:1px 6px;border-radius:4px;font-weight:700;border:1px solid rgba(239,68,68,0.2);}
+
+/* TOGGLE SWITCH */
+.toggle-wrap{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.toggle{position:relative;display:inline-block;width:36px;height:20px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;position:absolute;}
+.toggle-slider{position:absolute;inset:0;background:var(--border2);border-radius:20px;cursor:pointer;transition:.2s;}
+.toggle-slider::before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+.toggle input:checked+.toggle-slider{background:var(--success);}
+.toggle input:checked+.toggle-slider::before{transform:translateX(16px);}
+
+/* FRIENDS */
+.friends-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;}
+.friend-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;display:flex;align-items:center;gap:8px;transition:opacity 0.2s,filter 0.2s;}
+.friend-card.inactive{opacity:0.42;filter:grayscale(0.5);}
+.friend-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:10px;font-weight:700;flex-shrink:0;}
+.friend-input-wrap{flex:1;min-width:0;}
+.friend-num{font-size:9px;color:var(--text3);font-family:'Space Mono',monospace;margin-bottom:2px;}
+.friend-input{background:transparent;border:none;border-bottom:1px solid var(--border);border-radius:0;padding:3px 0;font-size:12px;width:100%;}
+.friend-input:focus{outline:none;border-bottom-color:var(--accent);box-shadow:none;}
+.fc0{background:rgba(245,158,11,0.18);color:#f59e0b;}
+.fc1{background:rgba(59,130,246,0.18);color:#3b82f6;}
+.fc2{background:rgba(16,185,129,0.18);color:#10b981;}
+.fc3{background:rgba(239,68,68,0.18);color:#ef4444;}
+.fc4{background:rgba(167,139,250,0.18);color:#a78bfa;}
+.fc5{background:rgba(244,114,182,0.18);color:#f472b6;}
+.fc6{background:rgba(45,212,191,0.18);color:#2dd4bf;}
+.fc7{background:rgba(251,191,36,0.18);color:#fbbf24;}
+.fc8{background:rgba(96,165,250,0.18);color:#60a5fa;}
+.fc9{background:rgba(52,211,153,0.18);color:#34d399;}
+
+/* SCHEDULE */
+.schedule-controls{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap;}
+.day-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:10px;overflow:hidden;animation:fadeIn 0.25s ease both;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.day-header{padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+.day-num{font-family:'Space Mono',monospace;font-size:20px;font-weight:700;color:var(--accent);line-height:1;min-width:28px;}
+.day-date{font-size:13px;font-weight:600;}
+.day-sub{font-size:11px;color:var(--text2);}
+.day-count{margin-left:auto;font-family:'Space Mono',monospace;font-size:10px;background:var(--accent-dim);color:var(--accent);padding:2px 7px;border-radius:4px;}
+.day-body{padding:10px 14px;display:flex;flex-direction:column;gap:7px;}
+.order-row{display:flex;align-items:flex-start;gap:10px;padding:9px 11px;background:var(--surface2);border-radius:var(--r);border:1px solid var(--border);}
+.order-friend{display:flex;align-items:center;gap:7px;min-width:130px;}
+.order-avatar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:8px;font-weight:700;flex-shrink:0;}
+.order-name{font-size:12px;font-weight:500;}
+.order-divider{width:1px;height:30px;background:var(--border);flex-shrink:0;}
+.order-items{display:flex;flex-wrap:wrap;gap:7px;flex:1;}
+.order-item{display:flex;align-items:center;gap:5px;padding:4px 9px;background:var(--surface3);border-radius:6px;font-size:11px;border:1px solid var(--border);}
+.item-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+.item-name{color:var(--text);font-weight:500;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.qty-badge{font-family:'Space Mono',monospace;font-size:8px;padding:1px 5px;border-radius:4px;background:var(--surface3);color:var(--text3);border:1px solid var(--border);}
+
+/* TRACKER */
+.overview-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:20px;}
+.ov-card{background:var(--surface2);border-radius:var(--r);padding:12px;text-align:center;border:1px solid var(--border);}
+.ov-val{font-family:'Space Mono',monospace;font-size:20px;font-weight:700;line-height:1;}
+.ov-lbl{font-size:9px;color:var(--text2);text-transform:uppercase;letter-spacing:0.8px;margin-top:4px;}
+.tracker-filter{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap;}
+.tracker-friend-block{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:14px;overflow:hidden;}
+.tfriend-header{padding:12px 16px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.tfriend-info{display:flex;align-items:center;gap:10px;}
+.tfriend-name{font-size:14px;font-weight:600;}
+.tfriend-meta{font-size:11px;color:var(--text2);}
+.tfriend-total{font-family:'Space Mono',monospace;font-size:16px;font-weight:700;color:var(--success);}
+.tfriend-total-lbl{font-size:9px;color:var(--text3);text-align:right;}
+.tracker-item{border-bottom:1px solid var(--border);padding:14px 16px;}
+.tracker-item:last-child{border-bottom:none;}
+.ti-top{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.ti-day-badge{font-family:'Space Mono',monospace;font-size:9px;background:var(--surface3);color:var(--text2);padding:2px 7px;border-radius:4px;border:1px solid var(--border);white-space:nowrap;}
+.ti-name{font-size:13px;font-weight:500;flex:1;min-width:120px;}
+.ti-inputs{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+.ti-input-group{display:flex;align-items:center;gap:6px;}
+.ti-input-group label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;white-space:nowrap;font-weight:600;}
+.status-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:600;font-family:'Space Mono',monospace;white-space:nowrap;}
+.sb-0{background:var(--surface3);color:var(--text3);border:1px solid var(--border);}
+.sb-1{background:var(--info-dim);color:var(--info);border:1px solid rgba(59,130,246,0.2);}
+.sb-2{background:var(--purple-dim);color:var(--purple);border:1px solid rgba(167,139,250,0.2);}
+.sb-3{background:var(--accent-dim);color:var(--accent);border:1px solid rgba(245,158,11,0.2);}
+.sb-4{background:rgba(244,114,182,0.12);color:#f472b6;border:1px solid rgba(244,114,182,0.2);}
+.sb-5{background:var(--success-dim);color:var(--success);border:1px solid rgba(16,185,129,0.2);}
+.pipeline-wrap{display:flex;align-items:flex-start;gap:0;padding-bottom:26px;margin-top:4px;}
+.pip-step{display:flex;align-items:center;}
+.pip-btn{width:34px;height:34px;border-radius:50%;border:2px solid var(--border2);background:var(--surface2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all 0.2s;position:relative;z-index:1;flex-shrink:0;}
+.pip-btn.done{border-color:var(--success);background:var(--success-dim);}
+.pip-btn.current{border-color:var(--accent);background:var(--accent-dim);box-shadow:0 0 0 3px rgba(245,158,11,0.18);}
+.pip-btn:hover{border-color:var(--accent);background:var(--accent-dim);}
+.pip-line{width:44px;height:2px;background:var(--border);margin:0 -1px;transition:background 0.3s;flex-shrink:0;}
+.pip-line.done{background:var(--success);}
+.pip-label{position:absolute;top:38px;left:50%;transform:translateX(-50%);font-size:8px;color:var(--text3);white-space:nowrap;text-align:center;line-height:1.3;pointer-events:none;font-family:'Space Mono',monospace;}
+.pip-label.done{color:var(--success);}
+.pip-label.current{color:var(--accent);}
+
+/* EXTERNAL ORDERS */
+.ext-table{width:100%;border-collapse:collapse;font-size:12px;}
+.ext-table th{text-align:left;padding:9px 11px;font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);background:var(--surface2);}
+.ext-table td{padding:9px 11px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.ext-table tr:last-child td{border-bottom:none;}
+.ext-table tr:hover td{background:rgba(255,255,255,0.02);}
+
+/* SHARE */
+.export-friend-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:12px;overflow:hidden;}
+.export-friend-header{padding:11px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.export-msg{background:var(--surface3);border-radius:var(--r);padding:12px 14px;font-size:11px;color:var(--text2);line-height:1.7;font-family:'Space Mono',monospace;margin:12px 16px;white-space:pre-wrap;word-break:break-word;}
+.tpl-preview{background:var(--surface3);border:1px solid var(--border);border-radius:var(--r);padding:14px;font-family:'Space Mono',monospace;font-size:11px;color:var(--text2);line-height:1.8;white-space:pre-wrap;max-height:280px;overflow-y:auto;}
+
+/* MISC */
+.empty-state{text-align:center;padding:50px 20px;color:var(--text3);}
+.empty-icon{font-size:42px;margin-bottom:14px;opacity:0.4;}
+.empty-title{font-size:15px;color:var(--text2);margin-bottom:6px;}
+.empty-sub{font-size:12px;}
+.notice{padding:9px 13px;border-radius:var(--r);font-size:11px;margin-bottom:14px;display:flex;align-items:flex-start;gap:7px;}
+.notice-info{background:var(--info-dim);color:#93c5fd;border:1px solid rgba(59,130,246,0.2);}
+.notice-warn{background:rgba(245,158,11,0.1);color:#fcd34d;border:1px solid rgba(245,158,11,0.2);}
+.notice-icon{flex-shrink:0;font-size:12px;}
+.notice-success{background:var(--success-dim);color:#6ee7b7;border:1px solid rgba(16,185,129,0.2);}
+.flex{display:flex;}.gap-8{gap:8px;}.gap-10{gap:10px;}.items-center{align-items:center;}.justify-between{justify-content:space-between;}.ml-auto{margin-left:auto;}.text-sm{font-size:11px;}.text-muted{color:var(--text2);}.mb-16{margin-bottom:16px;}.mt-12{margin-top:12px;}
+.copy-success{display:none;color:var(--success);font-size:10px;}
+.settings-row{display:flex;align-items:center;gap:14px;margin-bottom:12px;}
+.settings-row>label{min-width:200px;color:var(--text2);font-size:12px;text-transform:none;letter-spacing:0;font-weight:400;}
+input[type="date"]{color-scheme:dark;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--surface);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg></div>
+    <div><div class="logo-text">ReviewOrder</div><div class="logo-sub">Distribution Manager v3</div></div>
+  </div>
+  <div class="header-stats">
+    <div class="hstat">
+      <div class="cloud-status" id="cloud-status-badge">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Connecting...
+      </div>
+    </div>
+    <div class="hstat"><div class="hstat-val" id="hstat-viblizz">0</div><div class="hstat-lbl" style="color:var(--viblizz);">Viblizz</div></div>
+    <div class="hstat"><div class="hstat-val" id="hstat-domora" style="color:var(--domora);">0</div><div class="hstat-lbl" style="color:var(--domora);">Domora</div></div>
+    <div class="hstat"><div class="hstat-val" id="hstat-friends">0</div><div class="hstat-lbl">Active</div></div>
+    <div class="hstat"><div class="hstat-val" id="hstat-tracker">0</div><div class="hstat-lbl">Tracked</div></div>
+    <div class="hstat"><div class="hstat-val" id="hstat-live">0</div><div class="hstat-lbl">Live ⭐</div></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('products')">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    Products <span class="tab-badge" id="badge-products">0</span>
+  </button>
+  <button class="tab" onclick="switchTab('friends')">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/><path d="M16 3.13a4 4 0 010 7.75M21 21v-2a4 4 0 00-3-3.87"/></svg>
+    Friends <span class="tab-badge" id="badge-friends">0</span>
+  </button>
+  <button class="tab" onclick="switchTab('schedule')">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    Generate <span class="tab-badge" id="badge-schedule">—</span>
+  </button>
+  <button class="tab" onclick="switchTab('tracker')">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Tracker <span class="tab-badge green" id="badge-tracker">0</span>
+  </button>
+  <button class="tab" onclick="switchTab('extorders')">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+    Ext. Orders <span class="tab-badge purple" id="badge-extorders">0</span>
+  </button>
+  <button class="tab" onclick="switchTab('share')">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+    Share / Export
+  </button>
+  <button class="tab" onclick="switchTab('settings')">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    Settings
+  </button>
+</div>
+
+<div class="page active" id="page-products">
+
+  <div class="section brand-v">
+    <div class="section-header">
+      <div class="section-title viblizz-title"><span style="color:var(--viblizz);">🟡 VIBLIZZ</span> — Add Product</div>
+      <div class="flex gap-8">
+        <button class="btn btn-sm btn-tpl" onclick="loadTemplate('viblizz')">📋 Load Template</button>
+        <button class="btn btn-sm btn-tpl" onclick="saveTemplate('viblizz')">💾 Save Template</button>
+        <button class="btn btn-sm" onclick="clearProductForm('viblizz')">Clear</button>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="notice notice-info" style="margin-bottom:12px;"><span class="notice-icon">💡</span>Click <strong>Load Template</strong> to prefill example → edit only what changes. <strong>Save Template</strong> to remember your format for next time.</div>
+      <div class="form-row-3">
+        <div class="form-group"><label>ASIN</label><input type="text" id="v-asin" placeholder="B0XXXXXXXXXX" maxlength="20"></div>
+        <div class="form-group"><label>SKU</label><input type="text" id="v-sku" placeholder="VBZ-001"></div>
+        <div class="form-group"><label>Product Name</label><input type="text" id="v-name" placeholder="Viblizz product short name" onkeydown="if(event.key==='Enter')addProduct('viblizz')"></div>
+      </div>
+      <div class="flex gap-8">
+        <button class="btn btn-primary" onclick="addProduct('viblizz')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Add to Viblizz</button>
+        <button class="btn btn-sm" onclick="toggleBulk('v-bulk')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M16 12l-4 4-4-4M12 16V4"/></svg>Bulk Import</button>
+      </div>
+    </div>
+    <div id="v-bulk" style="display:none;padding:14px 18px;border-top:1px solid var(--border);background:var(--surface2);">
+      <div class="notice notice-info" style="margin-bottom:10px;"><span class="notice-icon">ℹ</span>One per line: <strong>ASIN, SKU, Product Name</strong></div>
+      <textarea id="v-bulk-data" placeholder="B0C1234567, VBZ-001, Viblizz Wireless Earbuds&#10;B0C7654321, VBZ-002, Viblizz Phone Stand" style="margin-bottom:10px;"></textarea>
+      <div class="flex gap-8">
+        <button class="btn btn-primary" onclick="bulkImport('viblizz')">Import Viblizz</button>
+        <button class="btn btn-sm" onclick="toggleBulk('v-bulk')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section brand-v">
+    <div class="section-header">
+      <div class="section-title viblizz-title">Viblizz Product List</div>
+      <div class="flex gap-8 items-center">
+        <span id="v-count-lbl" class="text-sm text-muted">0 products</span>
+        <button class="btn btn-sm btn-danger" onclick="clearAllProducts('viblizz')" id="v-clear-btn" style="display:none;">Clear All</button>
+      </div>
+    </div>
+    <div id="v-products-list"><div class="empty-state" style="padding:30px 20px;"><div class="empty-icon" style="font-size:28px;">🟡</div><div class="empty-title" style="font-size:13px;">No Viblizz products yet</div></div></div>
+  </div>
+
+  <div class="section brand-d">
+    <div class="section-header">
+      <div class="section-title domora-title"><span style="color:var(--domora);">🟣 DOMORA</span> — Add Product</div>
+      <div class="flex gap-8">
+        <button class="btn btn-sm btn-tpl" onclick="loadTemplate('domora')">📋 Load Template</button>
+        <button class="btn btn-sm btn-tpl" onclick="saveTemplate('domora')">💾 Save Template</button>
+        <button class="btn btn-sm" onclick="clearProductForm('domora')">Clear</button>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="form-row-3">
+        <div class="form-group"><label>ASIN</label><input type="text" id="d-asin" placeholder="B0YYYYYYYYYY" maxlength="20"></div>
+        <div class="form-group"><label>SKU</label><input type="text" id="d-sku" placeholder="DMR-001"></div>
+        <div class="form-group"><label>Product Name</label><input type="text" id="d-name" placeholder="Domora product short name" onkeydown="if(event.key==='Enter')addProduct('domora')"></div>
+      </div>
+      <div class="flex gap-8">
+        <button class="btn btn-domora" onclick="addProduct('domora')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Add to Domora</button>
+        <button class="btn btn-sm" onclick="toggleBulk('d-bulk')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M16 12l-4 4-4-4M12 16V4"/></svg>Bulk Import</button>
+      </div>
+    </div>
+    <div id="d-bulk" style="display:none;padding:14px 18px;border-top:1px solid var(--border);background:var(--surface2);">
+      <div class="notice notice-info" style="margin-bottom:10px;"><span class="notice-icon">ℹ</span>One per line: <strong>ASIN, SKU, Product Name</strong></div>
+      <textarea id="d-bulk-data" placeholder="B0D1234567, DMR-001, Domora Laptop Stand&#10;B0D7654321, DMR-002, Domora Cable Organiser" style="margin-bottom:10px;"></textarea>
+      <div class="flex gap-8">
+        <button class="btn btn-domora" onclick="bulkImport('domora')">Import Domora</button>
+        <button class="btn btn-sm" onclick="toggleBulk('d-bulk')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section brand-d">
+    <div class="section-header">
+      <div class="section-title domora-title">Domora Product List</div>
+      <div class="flex gap-8 items-center">
+        <span id="d-count-lbl" class="text-sm text-muted">0 products</span>
+        <button class="btn btn-sm btn-danger" onclick="clearAllProducts('domora')" id="d-clear-btn" style="display:none;">Clear All</button>
+      </div>
+    </div>
+    <div id="d-products-list"><div class="empty-state" style="padding:30px 20px;"><div class="empty-icon" style="font-size:28px;">🟣</div><div class="empty-title" style="font-size:13px;">No Domora products yet</div></div></div>
+  </div>
+</div>
+
+<div class="page" id="page-friends">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">Friend List</div>
+      <div class="flex gap-8">
+        <button class="btn btn-sm btn-success" onclick="addFriend()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Add Friend</button>
+        <button class="btn btn-sm" onclick="enableAllFriends()">Enable All</button>
+        <button class="btn btn-sm btn-danger" onclick="clearFriends()">Reset</button>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="notice notice-info mb-16"><span class="notice-icon">ℹ</span>Toggle a friend <strong>OFF</strong> to exclude them from the next generation. Their existing tracker data is preserved.</div>
+      <div class="friends-grid" id="friends-grid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-schedule">
+  <div style="padding:0;">
+    <div class="schedule-controls">
+      <button class="btn btn-primary" onclick="generateSchedule()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Generate New Batch</button>
+      <button class="btn btn-success" onclick="switchTab('tracker')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Open Tracker</button>
+      <div class="ml-auto text-sm text-muted" id="schedule-meta"></div>
+    </div>
+    <div id="rand-info" style="display:flex;" class="notice notice-success mb-16 mt-12">
+      <span class="notice-icon">🎲</span>
+      <span id="rand-info-text">Clicking <strong>Generate New Batch</strong> randomly selects products for active friends that they have NOT already received. This new batch is automatically saved to your Tracker.</span>
+    </div>
+    <div id="schedule-output">
+      <div class="empty-state"><div class="empty-icon">🎲</div><div class="empty-title">Ready to Generate</div><div class="empty-sub">Click 'Generate New Batch' to assign new items to friends.</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-tracker">
+  <div class="overview-grid" id="tracker-overview"></div>
+  <div class="tracker-filter">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <label style="font-size:11px;color:var(--text2);text-transform:none;letter-spacing:0;font-weight:400;">Friend:</label>
+      <select id="tracker-filter-friend" onchange="renderTracker()" style="width:150px;font-size:12px;"><option value="">All Friends</option></select>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <label style="font-size:11px;color:var(--text2);text-transform:none;letter-spacing:0;font-weight:400;">Status:</label>
+      <select id="tracker-filter-status" onchange="renderTracker()" style="width:160px;font-size:12px;">
+        <option value="">All Statuses</option>
+        <option value="0">Not Started</option>
+        <option value="1">Order Confirmed</option>
+        <option value="2">Delivered</option>
+        <option value="3">Messaged for Review</option>
+        <option value="4">Friend Said Yes</option>
+        <option value="5">Review Live ⭐</option>
+      </select>
+    </div>
+  </div>
+  <div id="tracker-output"><div class="empty-state"><div class="empty-icon">📊</div><div class="empty-title">No tracker data yet</div><div class="empty-sub">Generate a new batch first, then track each order here</div></div></div>
+</div>
+
+<div class="page" id="page-extorders">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">Log External Order</div>
+      <div class="flex gap-8">
+        <button class="btn btn-sm" onclick="toggleBulk('ext-bulk')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M16 12l-4 4-4-4M12 16V4"/></svg>Bulk Import</button>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="notice notice-warn mb-16"><span class="notice-icon">⚠</span>Any ASIN logged here will be <strong>excluded from future generations ONLY for the specific friend selected</strong>. Other friends will still receive this product.</div>
+      <div class="form-row-4">
+        <div class="form-group"><label>ASIN *</label><input type="text" id="ext-asin" placeholder="B0XXXXXXXXXX" maxlength="20"></div>
+        <div class="form-group"><label>Product Name</label><input type="text" id="ext-name" placeholder="Short description"></div>
+        <div class="form-group"><label>Friend (who bought) *</label>
+          <select id="ext-friend"><option value="">— Select friend —</option></select>
+        </div>
+        <div class="form-group"><label>Order ID / Tracking</label><input type="text" id="ext-orderid" placeholder="405-XXXXXXX-XXXXXXX"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Date Ordered</label><input type="date" id="ext-date"></div>
+        <div class="form-group"><label>Notes</label><input type="text" id="ext-notes" placeholder="e.g. ordered via Meesho, not Amazon" onkeydown="if(event.key==='Enter')addExternalOrder()"></div>
+      </div>
+      <button class="btn btn-primary" onclick="addExternalOrder()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Log External Order</button>
+    </div>
+    <div id="ext-bulk" style="display:none;padding:14px 18px;border-top:1px solid var(--border);background:var(--surface2);">
+      <div class="notice notice-info" style="margin-bottom:10px;"><span class="notice-icon">ℹ</span>One per line: <strong>ASIN, Friend Name, Product Name, Order ID, Date, Notes</strong> (Only ASIN & Friend Name are strictly required)</div>
+      <textarea id="ext-bulk-data" placeholder="B0EXAMPLE1, Rahul, Wireless Mouse, 405-1234567, 2026-04-27, Meesho Order&#10;B0EXAMPLE2, Amit, Keyboard, , , Local Store" style="margin-bottom:10px;"></textarea>
+      <div class="flex gap-8">
+        <button class="btn btn-primary" onclick="bulkImportExt()">Import External Orders</button>
+        <button class="btn btn-sm btn-tpl" onclick="document.getElementById('ext-bulk-data').value='B0EXAMPLE1, Rahul, Wireless Mouse, 405-1234567, 2026-04-27, Meesho Order\nB0EXAMPLE2, Amit, Keyboard, , , Local Store'">📋 Load Template</button>
+        <button class="btn btn-sm" onclick="toggleBulk('ext-bulk')">Close</button>
+      </div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">External Orders (Excluded per Friend)</div>
+      <div class="flex gap-8 items-center">
+        <span id="ext-count-lbl" class="text-sm text-muted">0 logged</span>
+        <button class="btn btn-sm btn-danger" onclick="clearExtOrders()" id="ext-clear-btn" style="display:none;">Clear All</button>
+      </div>
+    </div>
+    <div id="ext-orders-list"><div class="empty-state" style="padding:30px;"><div class="empty-icon" style="font-size:28px;">📋</div><div class="empty-title" style="font-size:13px;">No external orders logged</div><div class="empty-sub">ASINs you add here won't appear in future generations for that specific friend.</div></div></div>
+  </div>
+</div>
+
+<div class="page" id="page-share">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">Message Template</div>
+      <div class="flex gap-8">
+        <button class="btn btn-sm btn-tpl" onclick="showTemplateExample()">👁 Preview Example</button>
+        <button class="btn btn-sm" onclick="resetMsgTemplate()">↺ Reset Default</button>
+      </div>
+    </div>
+    <div class="section-body">
+      <div class="notice notice-info mb-16"><span class="notice-icon">ℹ</span>This is the message format sent to each friend individually. Edit the prefix below. <strong>Messages are per-friend only</strong>.</div>
+      <div class="form-group mb-16">
+        <label>Message Opening Line</label>
+        <input type="text" id="set-prefix" value="Hi! Here are your Amazon review orders 🛒">
+      </div>
+      <div id="tpl-example-panel" style="display:none;">
+        <label style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;display:block;">Example Message Format</label>
+        <div class="tpl-preview" id="tpl-example-content"></div>
+      </div>
+    </div>
+  </div>
+  <div class="notice notice-warn"><span class="notice-icon">⚠</span>Generate a new batch first. Each friend gets their own WhatsApp-ready message for the latest batch.</div>
+  <div id="share-output" style="margin-top:14px;"><div class="empty-state"><div class="empty-icon">📤</div><div class="empty-title">No batch generated yet</div></div></div>
+</div>
+
+<div class="page" id="page-settings">
+  <div class="section">
+    <div class="section-header"><div class="section-title">Global Rules</div></div>
+    <div class="section-body">
+      <div class="settings-row"><label>Amazon store</label><select id="set-domain" style="width:160px;"><option value="amazon.in" selected>amazon.in (India)</option><option value="amazon.com">amazon.com (US)</option><option value="amazon.co.uk">amazon.co.uk (UK)</option><option value="amazon.de">amazon.de</option><option value="amazon.ae">amazon.ae (UAE)</option></select></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-header"><div class="section-title">📦 Purchase Rules</div></div>
+    <div class="section-body">
+      <div class="notice notice-success" style="margin-bottom:14px;"><span class="notice-icon">✅</span><strong>Random distribution:</strong> Generating a batch guarantees no two friends will be assigned the same item in that specific click. Items already present in the Tracker are auto-excluded.</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:14px;text-align:center;">
+          <div style="font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--accent);">4</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:4px;">max items per batch generation</div>
+          <div style="font-size:10px;color:var(--text3);margin-top:2px;">2 Viblizz + 2 Domora</div>
+        </div>
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:14px;text-align:center;">
+          <div style="font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--success);">2</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:4px;">items per batch generation</div>
+          <div style="font-size:10px;color:var(--text3);margin-top:2px;">if only 1 brand available</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+var viblizz = [];
+var domora = [];
+var friends = [{id:1, name:'', active:true}];
+var nextFriendId = 2;
+var schedule = []; // Now represents the 'Latest Batch' only
+var trackerData = {}; // Persistent tracker
+var externalOrders = [];
+var nextExtId = 1;
+var viblizzTpl = {asin:'B0XXXXXXXXXX', sku:'VBZ-001', name:'Viblizz Product Name'};
+var domoraTpl  = {asin:'B0YYYYYYYYYY', sku:'DMR-001', name:'Domora Product Name'};
+
+var COLORS=['#f59e0b','#3b82f6','#10b981','#ef4444','#a78bfa','#f472b6','#2dd4bf','#fbbf24','#60a5fa','#34d399'];
+var DAYS_W=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var STATUS_LABELS=['Not Started','Order Confirmed','Delivered','Messaged for Review','Friend Said Yes','Review Live ⭐'];
+var STATUS_ICONS=['—','✓','📦','💬','👍','⭐'];
+var PIPE_STEPS=[
+  {label:'Order\nConfirmed',icon:'✓'},
+  {label:'Item\nDelivered',icon:'📦'},
+  {label:'Messaged\nReview',icon:'💬'},
+  {label:'Friend\nSaid Yes',icon:'👍'},
+  {label:'Review\nIs Live',icon:'⭐'}
+];
+
+// ===================== UTILS =====================
+function fmtDate(d){return DAYS_W[d.getDay()]+', '+d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear();}
+function initials(n){return n?n.trim().split(' ').map(function(p){return p[0];}).join('').toUpperCase().slice(0,2):'?';}
+function eh(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function ej(s){return s.replace(/\\/g,'\\\\').replace(/`/g,'\\`').replace(/\$/g,'\\$');}
+function cfg(){return {domain:document.getElementById('set-domain').value||'amazon.in',prefix:document.getElementById('set-prefix').value};}
+function amzLink(asin,domain){if(!asin||asin==='—') return null;return 'https://www.'+domain+'/dp/'+asin;}
+// FIX: Force key to be safe for Firebase (strips periods and special chars)
+function tKey(fid,pid){return 'f'+fid+'_p'+String(pid).replace(/[\.\#\$\[\]\/]/g, '');}
+function colorFor(f){return f.id%COLORS.length;}
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelector('[onclick="switchTab(\''+name+'\')"]').classList.add('active');
+  document.getElementById('page-'+name).classList.add('active');
+  if(name==='tracker')renderTracker();
+  if(name==='share')renderShare();
+}
+
+// ===================== PRODUCTS =====================
+function addProduct(brand){
+  var prefix=brand==='viblizz'?'v':'d';
+  var asin=document.getElementById(prefix+'-asin').value.trim().toUpperCase();
+  var sku=document.getElementById(prefix+'-sku').value.trim();
+  var name=document.getElementById(prefix+'-name').value.trim();
+  if(!asin&&!sku&&!name){alert('Please enter at least ASIN, SKU, or Product Name.');return;}
+  var arr=brand==='viblizz'?viblizz:domora;
+  // FIX: Safe integer IDs instead of floats
+  arr.push({id:Math.floor(Date.now() + Math.random() * 100000),asin:asin||'—',sku:sku||'—',name:name||'Unnamed Product',brand:brand});
+  clearProductForm(brand);
+  renderBrand(brand);
+  updateStats();
+  saveToFirebase();
+}
+function clearProductForm(brand){
+  var p=brand==='viblizz'?'v':'d';
+  [p+'-asin',p+'-sku',p+'-name'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById(p+'-asin').focus();
+}
+function removeProduct(brand,id){
+  if(brand==='viblizz') viblizz=viblizz.filter(function(p){return String(p.id)!==String(id);});
+  else domora=domora.filter(function(p){return String(p.id)!==String(id);});
+  renderBrand(brand);
+  updateStats();
+  saveToFirebase();
+}
+function clearAllProducts(brand){
+  if(!confirm('Remove all '+brand+' products?'))return;
+  if(brand==='viblizz') viblizz=[];
+  else domora=[];
+  renderBrand(brand);
+  updateStats();
+  saveToFirebase();
+}
+function toggleBulk(id){var el=document.getElementById(id);el.style.display=el.style.display==='none'?'':'none';}
+function bulkImport(brand){
+  var prefix=brand==='viblizz'?'v':'d';
+  var raw=document.getElementById(prefix+'-bulk-data').value.trim();
+  if(!raw)return;
+  var arr=brand==='viblizz'?viblizz:domora;
+  raw.split('\n').filter(function(l){return l.trim();}).forEach(function(line){
+    var parts=line.split(',').map(function(s){return s.trim();});
+    // FIX: Safe integer IDs
+    arr.push({id:Math.floor(Date.now() + Math.random() * 100000),asin:(parts[0]||'—').toUpperCase(),sku:parts[1]||'—',name:parts.slice(2).join(',').trim()||'Unnamed Product',brand:brand});
+  });
+  document.getElementById(prefix+'-bulk-data').value='';
+  renderBrand(brand);
+  updateStats();
+  alert('Imported! '+brand+' total: '+arr.length+' products');
+  saveToFirebase();
+}
+
+function saveTemplate(brand){
+  var p=brand==='viblizz'?'v':'d';
+  var tpl=brand==='viblizz'?viblizzTpl:domoraTpl;
+  tpl.asin=document.getElementById(p+'-asin').value.trim()||tpl.asin;
+  tpl.sku=document.getElementById(p+'-sku').value.trim()||tpl.sku;
+  tpl.name=document.getElementById(p+'-name').value.trim()||tpl.name;
+  alert('✅ Template saved for '+brand+'!\nNext time click "Load Template" to prefill this format.');
+}
+function loadTemplate(brand){
+  var p=brand==='viblizz'?'v':'d';
+  var tpl=brand==='viblizz'?viblizzTpl:domoraTpl;
+  document.getElementById(p+'-asin').value=tpl.asin;
+  document.getElementById(p+'-sku').value=tpl.sku;
+  document.getElementById(p+'-name').value=tpl.name;
+  document.getElementById(p+'-asin').focus();
+  document.getElementById(p+'-asin').select();
+}
+
+function renderBrand(brand){
+  var arr=brand==='viblizz'?viblizz:domora;
+  var prefix=brand==='viblizz'?'v':'d';
+  var listEl=document.getElementById(prefix+'-products-list');
+  var countEl=document.getElementById(prefix+'-count-lbl');
+  var clearBtn=document.getElementById(prefix+'-clear-btn');
+  countEl.textContent=arr.length+' product'+(arr.length!==1?'s':'');
+  clearBtn.style.display=arr.length?'inline-flex':'none';
+  if(!arr.length){
+    listEl.innerHTML='<div class="empty-state" style="padding:30px 20px;"><div class="empty-icon" style="font-size:28px;">'+(brand==='viblizz'?'🟡':'🟣')+'</div><div class="empty-title" style="font-size:13px;">No '+brand+' products yet</div></div>';
+    return;
+  }
+  var s=cfg();
+  var rows=arr.map(function(p,i){
+    var link=amzLink(p.asin,s.domain);
+    return '<tr>'+
+      '<td style="font-family:\'Space Mono\',monospace;font-size:10px;color:var(--text3);">'+String(i+1).padStart(2,'0')+'</td>'+
+      '<td>'+(brand==='viblizz'?'<span class="brand-v">VIBLIZZ</span>':'<span class="brand-d">DOMORA</span>')+'</td>'+
+      '<td>'+(p.asin!=='—'?'<span class="asin-badge">'+eh(p.asin)+'</span>':'<span style="color:var(--text3)">—</span>')+'</td>'+
+      '<td>'+(link?'<a class="amz-link" href="'+link+'" target="_blank"><svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Buy</a>':'<span style="color:var(--text3);font-size:10px;">No ASIN</span>')+'</td>'+
+      '<td>'+(p.sku!=='—'?'<span class="sku-badge">'+eh(p.sku)+'</span>':'<span style="color:var(--text3)">—</span>')+'</td>'+
+      '<td style="font-size:12px;">'+eh(p.name)+'</td>'+
+      '<td><button class="btn btn-danger" onclick="removeProduct(\''+brand+'\',\''+p.id+'\')">✕</button></td>'+
+    '</tr>';
+  }).join('');
+  listEl.innerHTML='<table class="products-table"><thead><tr><th>#</th><th>Brand</th><th>ASIN</th><th>Link</th><th>SKU</th><th>Product Name</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+
+// ===================== FRIENDS =====================
+function renderFriends(){
+  var el=document.getElementById('friends-grid');
+  el.innerHTML=friends.map(function(f,i){
+    var ci=colorFor(f);
+    return '<div class="friend-card'+(f.active?'':' inactive')+'" id="fcard-'+f.id+'">'+
+      '<div class="friend-avatar fc'+ci+'" id="favatar-'+f.id+'">'+(f.name?initials(f.name):String(i+1))+'</div>'+
+      '<div class="friend-input-wrap">'+
+        '<div class="friend-num">FRIEND '+String(i+1).padStart(2,'0')+'</div>'+
+        '<input class="friend-input" type="text" placeholder="Enter name" value="'+eh(f.name)+'" oninput="updateFriendName('+f.id+',this.value)">'+
+      '</div>'+
+      '<div class="toggle-wrap" title="'+(f.active?'Active — click to disable':'Disabled — click to enable')+'">'+
+        '<label class="toggle">'+
+          '<input type="checkbox" '+(f.active?'checked':'')+' onchange="toggleFriend('+f.id+',this.checked)">'+
+          '<span class="toggle-slider"></span>'+
+        '</label>'+
+      '</div>'+
+      (friends.length>1?'<button class="btn btn-danger btn-sm" onclick="removeFriend('+f.id+')" title="Remove friend" style="padding:3px 7px;font-size:13px;">✕</button>':'')+
+    '</div>';
+  }).join('');
+  updateExtFriendSelect();
+  updateStats();
+}
+function addFriend(){
+  friends.push({id:nextFriendId++,name:'',active:true});
+  renderFriends();
+  saveToFirebase();
+}
+function removeFriend(id){
+  if(friends.length<=1){alert('Need at least 1 friend!');return;}
+  if(!confirm('Remove this friend?'))return;
+  friends=friends.filter(function(f){return f.id!==id;});
+  renderFriends();
+  updateStats();
+  saveToFirebase();
+}
+function toggleFriend(id,val){
+  var f=friends.find(function(f){return f.id===id;});
+  if(f){f.active=val;}
+  var card=document.getElementById('fcard-'+id);
+  if(card) card.className='friend-card'+(val?'':' inactive');
+  updateStats();
+  saveToFirebase();
+}
+function updateFriendName(id,val){
+  var f=friends.find(function(f){return f.id===id;});
+  if(!f)return;
+  f.name=val;
+  var av=document.getElementById('favatar-'+id);
+  var idx=friends.indexOf(f);
+  if(av)av.textContent=val?initials(val):(idx+1);
+  updateStats();
+  updateExtFriendSelect();
+  saveToFirebase();
+}
+function enableAllFriends(){
+  friends.forEach(function(f){f.active=true;});
+  renderFriends();
+  saveToFirebase();
+}
+function clearFriends(){
+  if(!confirm('Reset all friends?'))return;
+  friends=[{id:nextFriendId++,name:'',active:true}];
+  renderFriends();
+  saveToFirebase();
+}
+
+function updateStats(){
+  var active=friends.filter(function(f){return f.active&&f.name.trim();}).length;
+  document.getElementById('hstat-viblizz').textContent=viblizz.length;
+  document.getElementById('hstat-domora').textContent=domora.length;
+  document.getElementById('hstat-friends').textContent=active;
+  document.getElementById('badge-friends').textContent=friends.length;
+  document.getElementById('badge-products').textContent=viblizz.length+domora.length;
+  var live=Object.values(trackerData).filter(function(t){return t.status===5;}).length;
+  document.getElementById('hstat-live').textContent=live;
+  var activeT=Object.keys(trackerData).length;
+  document.getElementById('badge-tracker').textContent=activeT||0;
+  document.getElementById('hstat-tracker').textContent=activeT||0;
+  document.getElementById('badge-extorders').textContent=externalOrders.length||0;
+}
+
+// ===================== GENERATE SCHEDULE =====================
+
+function generateSchedule(){
+  if(!viblizz.length && !domora.length){alert('No products available. Add products first.');return;}
+  var activeFriends=friends.filter(function(f){return f.active&&f.name.trim();});
+  if(!activeFriends.length){alert('Please add at least one active friend with a name.');switchTab('friends');return;}
+  
+  var BATCH = 2; // max items per brand per friend
+  var usedInThisBatch = new Set(); 
+  var generatedAny = false;
+  var dayMap = { orders: [] };
+
+  activeFriends.forEach(function(friend){
+    var tracked = new Set();
+    var prefix = 'f' + friend.id + '_p';
+    Object.keys(trackerData).forEach(function(key){
+      if(key.indexOf(prefix)===0){
+        tracked.add(key.slice(prefix.length));
+      }
+    });
+
+    var extAsinsForFriend = new Set(externalOrders.filter(function(e){
+        return e.friend === friend.name;
+    }).map(function(e){return e.asin.toUpperCase();}));
+
+    var vAvail = viblizz.filter(function(p){
+        var safeId = String(p.id).replace(/[\.\#\$\[\]\/]/g, '');
+        return !tracked.has(safeId) && !usedInThisBatch.has(p.id) && (p.asin==='—' || !extAsinsForFriend.has(p.asin));
+    });
+    var dAvail = domora.filter(function(p){
+        var safeId = String(p.id).replace(/[\.\#\$\[\]\/]/g, '');
+        return !tracked.has(safeId) && !usedInThisBatch.has(p.id) && (p.asin==='—' || !extAsinsForFriend.has(p.asin));
+    });
+
+    vAvail.sort(function() { return 0.5 - Math.random(); });
+    dAvail.sort(function() { return 0.5 - Math.random(); });
+
+    var vBatch = vAvail.slice(0, BATCH).map(function(p){return Object.assign({},p,{brand:'viblizz'});});
+    var dBatch = dAvail.slice(0, BATCH).map(function(p){return Object.assign({},p,{brand:'domora'});});
+    var allItems = vBatch.concat(dBatch);
+
+    if(allItems.length > 0) {
+      generatedAny = true;
+      allItems.forEach(function(item){ 
+          usedInThisBatch.add(item.id); 
+          // FIX: Save product details into the tracker snapshot so it survives product deletion
+          trackerData[tKey(friend.id, item.id)] = {
+              price:'', 
+              orderId:'', 
+              status:0, 
+              genDate: Date.now(),
+              name: item.name,
+              asin: item.asin,
+              sku: item.sku,
+              brand: item.brand
+          };
+      });
+
+      dayMap.orders.push({
+        friend: friend,
+        items: allItems,
+        vCount: vBatch.length,
+        dCount: dBatch.length
+      });
+    }
+  });
+
+  if(!generatedAny) {
+      alert("No new products could be assigned. All friends either have every available product in their tracker, or products are restricted by the external orders list.");
+      return;
+  }
+
+  schedule = [dayMap];
+  updateStats();
+  document.getElementById('badge-schedule').textContent="1";
+  
+  var totalItems = schedule[0].orders.reduce(function(a,o){return a+o.items.length;},0);
+  document.getElementById('schedule-meta').innerHTML='<span>'+schedule[0].orders.length+' active friends assigned &nbsp;·&nbsp; '+totalItems+' total items in this batch</span>';
+
+  renderSchedule();
+  renderShare();
+  populateTrackerFilter();
+  saveToFirebase();
+}
+
+function renderSchedule(){
+  var el=document.getElementById('schedule-output');
+  var s=cfg();
+  if(!schedule.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">📅</div><div class="empty-title">Ready to Generate</div></div>';return;}
+  
+  var day = schedule[0];
+  var ordersHtml=day.orders.map(function(o){
+    var vItems=o.items.filter(function(x){return x.brand==='viblizz';});
+    var dItems=o.items.filter(function(x){return x.brand==='domora';});
+    var itemsHtml=[].concat(
+      vItems.map(function(item){
+        var link=amzLink(item.asin,s.domain);
+        return '<div class="order-item">'+
+          '<div class="item-dot" style="background:var(--viblizz)"></div>'+
+          '<span class="brand-v" style="font-size:7px;padding:1px 4px;">V</span>'+
+          '<span class="item-name" title="'+eh(item.name)+'">'+eh(item.name)+'</span>'+
+          (item.asin!=='—'?'<span class="asin-badge">'+eh(item.asin)+'</span>':'')+
+          (link?'<a class="amz-link" href="'+link+'" target="_blank"><svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Buy</a>':'')+
+        '</div>';
+      }),
+      dItems.map(function(item){
+        var link=amzLink(item.asin,s.domain);
+        return '<div class="order-item">'+
+          '<div class="item-dot" style="background:var(--domora)"></div>'+
+          '<span class="brand-d" style="font-size:7px;padding:1px 4px;">D</span>'+
+          '<span class="item-name" title="'+eh(item.name)+'">'+eh(item.name)+'</span>'+
+          (item.asin!=='—'?'<span class="asin-badge">'+eh(item.asin)+'</span>':'')+
+          (link?'<a class="amz-link" href="'+link+'" target="_blank"><svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Buy</a>':'')+
+        '</div>';
+      })
+    ).join('');
+    var brandLabel=(o.vCount>0&&o.dCount>0)?o.vCount+'V + '+o.dCount+'D':(o.vCount>0?o.vCount+'V only':o.dCount+'D only');
+    return '<div class="order-row">'+
+      '<div class="order-friend">'+
+        '<div class="order-avatar fc'+(colorFor(o.friend))+'" style="background:'+COLORS[colorFor(o.friend)]+'22;color:'+COLORS[colorFor(o.friend)]+'">'+initials(o.friend.name)+'</div>'+
+        '<div><div class="order-name">'+eh(o.friend.name)+'</div>'+
+          '<span class="qty-badge" style="background:var(--success-dim);color:var(--success);border-color:rgba(16,185,129,0.25);">'+brandLabel+'</span>'+
+        '</div>'+
+      '</div>'+
+      '<div class="order-divider"></div>'+
+      '<div class="order-items">'+itemsHtml+'</div>'+
+    '</div>';
+  }).join('');
+  
+  el.innerHTML = '<div class="day-card" style="animation-delay:0s">'+
+    '<div class="day-header">'+
+      '<div class="day-num">✓</div>'+
+      '<div><div class="day-date">Generated Batch</div><div class="day-sub">'+day.orders.length+' friend'+(day.orders.length!==1?'s':'')+' assigned new items</div></div>'+
+      '<span class="day-count">'+day.orders.reduce(function(s,o){return s+o.items.length;},0)+' items added to tracker</span>'+
+    '</div>'+
+    '<div class="day-body">'+ordersHtml+'</div>'+
+  '</div>';
+}
+
+// ===================== TRACKER =====================
+function populateTrackerFilter(){
+  var sel=document.getElementById('tracker-filter-friend');
+  var cur=sel.value;
+  sel.innerHTML='<option value="">All Friends</option>';
+  friends.forEach(function(f){
+      if(f.name.trim()) sel.innerHTML+='<option value="'+f.id+'">'+eh(f.name)+'</option>';
+  });
+  sel.value=cur;
+}
+function setStatus(fid,pid,status){
+  var k=tKey(fid,pid);
+  if(!trackerData[k])trackerData[k]={price:'',orderId:'',status:0};
+  trackerData[k].status=status;
+  updateStats();
+  
+  var rowEl=document.getElementById('trow-'+fid+'-'+pid);
+  if(rowEl){
+    var badge=rowEl.querySelector('.status-badge');
+    if(badge){badge.className='status-badge sb-'+status;badge.innerHTML=STATUS_ICONS[status]+' '+STATUS_LABELS[status];}
+    var pipeEl=rowEl.querySelector('.pipeline-wrap');
+    if(pipeEl){pipeEl.outerHTML=buildPipeline(fid,pid,status);}
+  }else{
+    renderTracker();
+  }
+  saveToFirebase();
+}
+function deleteTrackerItem(fid, pid) {
+    if(!confirm('Remove this item from the tracker? It will be available for this friend in future random batches.')) return;
+    delete trackerData[tKey(fid, pid)];
+    updateStats();
+    renderTracker();
+    saveToFirebase();
+}
+function calcFriendTotal(fid){
+  var total=0;
+  var prefix = 'f' + fid + '_p';
+  Object.keys(trackerData).forEach(function(k){
+      if(k.indexOf(prefix)===0 && trackerData[k].price) {
+          total += parseFloat(trackerData[k].price) || 0;
+      }
+  });
+  return total;
+}
+function renderTrackerOverview(){
+  var el=document.getElementById('tracker-overview');
+  var counts=[0,0,0,0,0,0];
+  var totalPaid=0;
+  var totalItems=0;
+  Object.values(trackerData).forEach(function(t){
+      totalItems++;
+      counts[t.status]++;
+      if(t.price) totalPaid+=parseFloat(t.price)||0;
+  });
+  var notStarted = counts[0];
+  el.innerHTML=
+    '<div class="ov-card"><div class="ov-val" style="color:var(--text)">'+totalItems+'</div><div class="ov-lbl">Total Tracked</div></div>'+
+    '<div class="ov-card"><div class="ov-val" style="color:var(--text3)">'+notStarted+'</div><div class="ov-lbl">Not Started</div></div>'+
+    '<div class="ov-card"><div class="ov-val" style="color:var(--info)">'+(counts[1]+counts[2])+'</div><div class="ov-lbl">Ordered/Delivered</div></div>'+
+    '<div class="ov-card"><div class="ov-val" style="color:var(--accent)">'+(counts[3]+counts[4])+'</div><div class="ov-lbl">Review Pending</div></div>'+
+    '<div class="ov-card"><div class="ov-val" style="color:var(--success)">'+counts[5]+'</div><div class="ov-lbl">Reviews Live ⭐</div></div>'+
+    '<div class="ov-card"><div class="ov-val" style="color:var(--success)">₹'+totalPaid.toFixed(0)+'</div><div class="ov-lbl">Total Paid</div></div>';
+}
+function buildPipeline(fid,pid,status){
+  var pipeHtml='<div class="pipeline-wrap">';
+  for(var si=0;si<PIPE_STEPS.length;si++){
+    var step=PIPE_STEPS[si];var stepNum=si+1;
+    var isDone=status>=stepNum;var isCurrent=status===stepNum;
+    var toggleStatus=isDone?stepNum-1:stepNum;
+    var labelLines=step.label.split('\n');
+    pipeHtml+='<div class="pip-step">'+
+      '<div style="display:flex;flex-direction:column;align-items:center;position:relative;">'+
+        '<button class="pip-btn'+(isDone?' done':'')+(isCurrent?' current':'')+'" onclick="setStatus('+fid+',\''+pid+'\','+toggleStatus+')" title="'+(isDone?'Unmark: '+step.label.replace('\n',' '):'Mark: '+step.label.replace('\n',' '))+'">'+
+          (isDone?'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>':'<span style="font-size:12px">'+step.icon+'</span>')+
+        '</button>'+
+        '<div class="pip-label'+(isDone?' done':isCurrent?' current':'')+'">'+labelLines.join('<br>')+'</div>'+
+      '</div>'+
+      (si<PIPE_STEPS.length-1?'<div class="pip-line'+(status>stepNum?' done':'')+'"></div>':'')+
+    '</div>';
+  }
+  pipeHtml+='</div>';
+  return pipeHtml;
+}
+
+function renderTracker(){
+  var el=document.getElementById('tracker-output');
+  renderTrackerOverview();
+  
+  if(Object.keys(trackerData).length === 0){
+      el.innerHTML='<div class="empty-state"><div class="empty-icon">📊</div><div class="empty-title">No tracker data</div><div class="empty-sub">Generate a new batch first</div></div>';
+      return;
+  }
+  
+  var filterFriend=document.getElementById('tracker-filter-friend').value;
+  var filterStatus=document.getElementById('tracker-filter-status').value;
+  var s=cfg();
+  
+  var blocks = [];
+  friends.forEach(function(f){
+      if(filterFriend !== '' && String(f.id) !== filterFriend) return;
+      var rows = [];
+      
+      // FIX: Read directly from trackerData database, not the active product pool
+      Object.keys(trackerData).forEach(function(k) {
+          if(k.indexOf('f' + f.id + '_p') === 0) {
+              var t = trackerData[k];
+              if(filterStatus !== '' && t.status !== parseInt(filterStatus)) return;
+              
+              var pid = k.substring(k.indexOf('_p') + 2);
+              var item = { id: pid, name: t.name, asin: t.asin, sku: t.sku, brand: t.brand };
+              
+              // Fallback if data was generated before this update
+              if(!item.name) {
+                  var found = [].concat(viblizz, domora).find(function(p){ return String(p.id) === String(pid); });
+                  if(found) { item = found; } 
+                  else { item.name = "Deleted Product"; item.asin = "—"; item.sku = "—"; item.brand = "viblizz"; }
+              }
+              rows.push({item: item, t: t, pid: pid});
+          }
+      });
+      
+      if(rows.length > 0) {
+          rows.sort(function(a,b){ return (b.t.genDate||0) - (a.t.genDate||0); });
+          blocks.push({friend: f, rows: rows});
+      }
+  });
+
+  if(!blocks.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">No results</div><div class="empty-sub">Try changing filters</div></div>';return;}
+  el.innerHTML=blocks.map(function(block){
+    var fid=block.friend.id;
+    var ci=colorFor(block.friend);
+    var total=calcFriendTotal(fid);
+    var itemsHtml=block.rows.map(function(row){
+      var t=row.t;var item=row.item;var pid=row.pid;
+      var link=amzLink(item.asin,s.domain);
+      var brandBadge=item.brand==='viblizz'?'<span class="brand-v">VIBLIZZ</span>':'<span class="brand-d">DOMORA</span>';
+      var pipeHtml=buildPipeline(fid,pid,t.status);
+      return '<div class="tracker-item" id="trow-'+fid+'-'+pid+'">'+
+        '<div class="ti-top">'+
+          '<span class="ti-day-badge">Tracked Order</span>'+
+          brandBadge+
+          '<span class="ti-name">'+eh(item.name)+'</span>'+
+          (item.asin!=='—'?'<span class="asin-badge">'+eh(item.asin)+'</span>':'')+
+          (item.sku!=='—'?'<span class="sku-badge">'+eh(item.sku)+'</span>':'')+
+          (link?'<a class="amz-link" href="'+link+'" target="_blank"><svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>Amazon</a>':'')+
+          '<span class="status-badge sb-'+t.status+'" style="margin-left:auto;">'+STATUS_ICONS[t.status]+' '+STATUS_LABELS[t.status]+'</span>'+
+          '<button class="btn btn-danger btn-sm" onclick="deleteTrackerItem('+fid+',\''+pid+'\')" title="Delete from Tracker" style="margin-left:8px;padding:3px 7px;">🗑</button>'+
+        '</div>'+
+        '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px;">'+
+          '<div class="ti-input-group"><label>Price (₹)</label><input type="number" placeholder="0.00" min="0" step="0.01" value="'+eh(t.price)+'" style="width:100px;font-family:\'Space Mono\',monospace;font-size:12px;" onchange="trackerData[\''+tKey(fid,pid)+'\'].price=this.value;var el=document.getElementById(\'ftotal-'+fid+'\');if(el)el.textContent=\'₹\'+calcFriendTotal('+fid+').toFixed(2);renderTrackerOverview();saveToFirebase();"></div>'+
+          '<div class="ti-input-group"><label>Order ID</label><input type="text" placeholder="405-XXXXXXX-XXXXXXX" value="'+eh(t.orderId)+'" style="width:210px;font-family:\'Space Mono\',monospace;font-size:11px;" onchange="trackerData[\''+tKey(fid,pid)+'\'].orderId=this.value;saveToFirebase();"></div>'+
+        '</div>'+
+        pipeHtml+
+      '</div>';
+    }).join('');
+    return '<div class="tracker-friend-block" id="tfblock-'+fid+'">'+
+      '<div class="tfriend-header">'+
+        '<div class="tfriend-info">'+
+          '<div class="order-avatar fc'+ci+'" style="width:36px;height:36px;font-size:11px;background:'+COLORS[ci]+'22;color:'+COLORS[ci]+';border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:\'Space Mono\',monospace;font-weight:700;flex-shrink:0;">'+initials(block.friend.name)+'</div>'+
+          (function(){
+            var fid2=block.friend.id;
+            var totalAll=viblizz.length+domora.length;
+            var extCount = externalOrders.filter(function(e){ return e.friend === block.friend.name; }).length;
+            totalAll -= extCount; 
+            var trackedCount=Object.keys(trackerData).filter(function(k){return k.indexOf('f'+fid2+'_p')===0;}).length;
+            // FIX: Prevent negative remaining items if products are deleted from main list but exist in tracker
+            if (totalAll < trackedCount) totalAll = trackedCount; 
+            
+            var remainCount=totalAll-trackedCount;
+            var pct=totalAll>0?Math.round(trackedCount/totalAll*100):0;
+            var progressBar='<div style="margin-top:5px;display:flex;align-items:center;gap:8px;">'+
+              '<div style="flex:1;height:4px;background:var(--border);border-radius:2px;max-width:120px;">'+
+                '<div style="height:100%;width:'+pct+'%;background:var(--success);border-radius:2px;transition:width 0.4s;"></div>'+
+              '</div>'+
+              '<span style="font-size:9px;color:var(--text3);">'+trackedCount+'/'+totalAll+' in Tracker &middot; '+remainCount+' products left to give</span>'+
+            '</div>';
+            return '<div>'+
+              '<div class="tfriend-name">'+eh(block.friend.name)+'</div>'+
+              '<div class="tfriend-meta">'+block.rows.length+' tracked item'+(block.rows.length!==1?'s':'')+'</div>'+
+              progressBar+
+            '</div>';
+          })()+
+        '</div>'+
+        '<div style="text-align:right;">'+
+          '<div class="tfriend-total" id="ftotal-'+fid+'">₹'+total.toFixed(2)+'</div>'+
+          '<div class="tfriend-total-lbl">Total to Pay Friend</div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="tfriend-items" id="fitems-'+fid+'">'+itemsHtml+'</div>'+
+    '</div>';
+  }).join('');
+}
+
+// ===================== EXTERNAL ORDERS =====================
+function updateExtFriendSelect(){
+  var sel=document.getElementById('ext-friend');
+  if(!sel)return;
+  var cur=sel.value;
+  sel.innerHTML='<option value="">— Select friend —</option>';
+  friends.forEach(function(f){
+    if(f.name.trim()) sel.innerHTML+='<option value="'+eh(f.name)+'">'+eh(f.name)+'</option>';
+  });
+  sel.value=cur;
+}
+function addExternalOrder(){
+  var asin=document.getElementById('ext-asin').value.trim().toUpperCase();
+  var frnd=document.getElementById('ext-friend').value;
+  if(!asin){alert('ASIN is required to exclude from scheduling.');document.getElementById('ext-asin').focus();return;}
+  if(!frnd){alert('Please select the Friend who bought this.');return;}
+  
+  if(externalOrders.find(function(e){return e.asin===asin && e.friend===frnd;})){
+    alert('ASIN '+asin+' is already excluded for this friend.');return;
+  }
+  externalOrders.push({
+    id:nextExtId++,
+    asin:asin,
+    name:document.getElementById('ext-name').value.trim(),
+    friend:frnd,
+    orderId:document.getElementById('ext-orderid').value.trim(),
+    date:document.getElementById('ext-date').value,
+    notes:document.getElementById('ext-notes').value.trim()
+  });
+  ['ext-asin','ext-name','ext-orderid','ext-notes'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('ext-friend').value='';
+  renderExtOrders();
+  updateStats();
+  saveToFirebase();
+}
+function removeExtOrder(id){
+  externalOrders=externalOrders.filter(function(e){return e.id!==id;});
+  renderExtOrders();
+  updateStats();
+  saveToFirebase();
+}
+function clearExtOrders(){
+  if(!confirm('Clear all external orders?'))return;
+  externalOrders=[];
+  renderExtOrders();
+  updateStats();
+  saveToFirebase();
+}
+function renderExtOrders(){
+  var el=document.getElementById('ext-orders-list');
+  var countEl=document.getElementById('ext-count-lbl');
+  var clearBtn=document.getElementById('ext-clear-btn');
+  countEl.textContent=externalOrders.length+' logged';
+  clearBtn.style.display=externalOrders.length?'inline-flex':'none';
+  if(!externalOrders.length){
+    el.innerHTML='<div class="empty-state" style="padding:30px;"><div class="empty-icon" style="font-size:28px;">📋</div><div class="empty-title" style="font-size:13px;">No external orders logged</div><div class="empty-sub">ASINs you add here won\'t appear in future generations for that specific friend.</div></div>';
+    return;
+  }
+  var rows=externalOrders.map(function(e){
+    return '<tr>'+
+      '<td><span class="asin-badge">'+eh(e.asin)+'</span> <span class="ext-badge">EXCLUDED</span></td>'+
+      '<td style="font-size:12px;">'+eh(e.name||'—')+'</td>'+
+      '<td style="font-size:12px;">'+eh(e.friend||'—')+'</td>'+
+      '<td style="font-family:\'Space Mono\',monospace;font-size:10px;color:var(--text2);">'+eh(e.orderId||'—')+'</td>'+
+      '<td style="font-size:11px;color:var(--text2);">'+eh(e.date||'—')+'</td>'+
+      '<td style="font-size:11px;color:var(--text3);">'+eh(e.notes||'—')+'</td>'+
+      '<td><button class="btn btn-danger" onclick="removeExtOrder('+e.id+')">✕</button></td>'+
+    '</tr>';
+  }).join('');
+  el.innerHTML='<table class="ext-table"><thead><tr><th>ASIN (Excluded)</th><th>Product</th><th>Friend</th><th>Order ID</th><th>Date</th><th>Notes</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+
+function bulkImportExt() {
+  var raw = document.getElementById('ext-bulk-data').value.trim();
+  if (!raw) return;
+  var added = 0;
+  var skipped = 0;
+
+  raw.split('\n').filter(function(l){return l.trim();}).forEach(function(line){
+    var parts = line.split(',').map(function(s){return s.trim();});
+    var asin = (parts[0] || '').toUpperCase();
+    var frnd = parts[1] || '';
+    
+    if (!asin || !frnd) {
+        skipped++;
+        return; // ASIN and friend are required
+    }
+    
+    // Check duplicate for THIS friend
+    if(externalOrders.find(function(e){return e.asin===asin && e.friend===frnd;})){
+        skipped++;
+        return;
+    }
+
+    externalOrders.push({
+      id: nextExtId++,
+      asin: asin,
+      friend: frnd,
+      name: parts[2] || '',
+      orderId: parts[3] || '',
+      date: parts[4] || '',
+      notes: parts.slice(5).join(',').trim() || ''
+    });
+    added++;
+  });
+  
+  document.getElementById('ext-bulk-data').value = '';
+  renderExtOrders();
+  updateStats();
+  saveToFirebase();
+  
+  var msg = 'Imported ' + added + ' external orders.';
+  if(skipped > 0) msg += '\nSkipped ' + skipped + ' rows (missing ASIN/Friend, or duplicate).';
+  alert(msg);
+}
+
+// ===================== SHARE =====================
+function buildFriendMsg(friend,prefix,domain){
+  var friendOrder=schedule.length ? schedule[0].orders.find(function(o){return o.friend.id===friend.id;}) : null;
+  if(!friendOrder)return null;
+  var msg=prefix+'\n\n';
+  msg+='👤 *'+friend.name+'* — '+friendOrder.items.length+' item(s) to purchase\n';
+  msg+='━━━━━━━━━━━━━━━━━━━━\n\n';
+  
+  var vItems=friendOrder.items.filter(function(x){return x.brand==='viblizz';});
+  var dItems=friendOrder.items.filter(function(x){return x.brand==='domora';});
+  msg+='🛒 *New Order Batch*\n';
+  
+  if(vItems.length){
+    msg+='\n   🟡 *VIBLIZZ* ('+vItems.length+' item'+(vItems.length>1?'s':'')+'):\n';
+    vItems.forEach(function(item,ii){
+      var link=amzLink(item.asin,domain);
+      msg+='   🛍️ Order V'+(ii+1)+':\n';
+      if(item.name!=='Unnamed Product') msg+='      📦 '+item.name+'\n';
+      if(item.asin!=='—') msg+='      🔑 ASIN: `'+item.asin+'`\n';
+      if(item.sku!=='—') msg+='      🏷️  SKU:  `'+item.sku+'`\n';
+      if(link) msg+='      🔗 '+link+'\n';
+    });
+  }
+  if(dItems.length){
+    msg+='\n   🟣 *DOMORA* ('+dItems.length+' item'+(dItems.length>1?'s':'')+'):\n';
+    dItems.forEach(function(item,ii){
+      var link=amzLink(item.asin,domain);
+      msg+='   🛍️ Order D'+(ii+1)+':\n';
+      if(item.name!=='Unnamed Product') msg+='      📦 '+item.name+'\n';
+      if(item.asin!=='—') msg+='      🔑 ASIN: `'+item.asin+'`\n';
+      if(item.sku!=='—') msg+='      🏷️  SKU:  `'+item.sku+'`\n';
+      if(link) msg+='      🔗 '+link+'\n';
+    });
+  }
+  msg+='\n';
+  msg+='━━━━━━━━━━━━━━━━━━━━\n';
+  msg+='⭐ Please leave a review after purchase!\nThank you! 🙏';
+  return msg;
+}
+
+function buildExampleMsg(prefix,domain){
+  domain=domain||'amazon.in';
+  return prefix+'\n\n'+
+    '👤 *Rahul* — 4 item(s) to purchase\n'+
+    '━━━━━━━━━━━━━━━━━━━━\n\n'+
+    '🛒 *New Order Batch*\n\n'+
+    '   🟡 *VIBLIZZ* (2 items):\n'+
+    '   🛍️ Order V1:\n'+
+    '      📦 Viblizz Wireless Earbuds\n'+
+    '      🔑 ASIN: `B0EXAMPLE01`\n'+
+    '      🏷️  SKU:  `VBZ-001`\n'+
+    '      🔗 https://www.'+domain+'/dp/B0EXAMPLE01\n\n'+
+    '   🛍️ Order V2:\n'+
+    '      📦 Viblizz Phone Stand\n'+
+    '      🔑 ASIN: `B0EXAMPLE02`\n'+
+    '      🏷️  SKU:  `VBZ-002`\n'+
+    '      🔗 https://www.'+domain+'/dp/B0EXAMPLE02\n\n'+
+    '   🟣 *DOMORA* (2 items):\n'+
+    '   🛍️ Order D1:\n'+
+    '      📦 Domora Laptop Stand\n'+
+    '      🔑 ASIN: `B0EXAMPLE03`\n'+
+    '      🏷️  SKU:  `DMR-001`\n'+
+    '      🔗 https://www.'+domain+'/dp/B0EXAMPLE03\n\n'+
+    '   🛍️ Order D2:\n'+
+    '      📦 Domora Cable Organiser\n'+
+    '      🔑 ASIN: `B0EXAMPLE04`\n'+
+    '      🏷️  SKU:  `DMR-002`\n'+
+    '      🔗 https://www.'+domain+'/dp/B0EXAMPLE04\n\n'+
+    '━━━━━━━━━━━━━━━━━━━━\n'+
+    '⭐ Please leave a review after purchase!\nThank you! 🙏';
+}
+
+function showTemplateExample(){
+  var s=cfg();
+  var panel=document.getElementById('tpl-example-panel');
+  var content=document.getElementById('tpl-example-content');
+  var isVisible=panel.style.display!=='none'&&panel.style.display!=='';
+  if(isVisible){panel.style.display='none';return;}
+  content.textContent=buildExampleMsg(s.prefix,s.domain);
+  panel.style.display='block';
+}
+function resetMsgTemplate(){
+  document.getElementById('set-prefix').value='Hi! Here are your Amazon review orders 🛒';
+  document.getElementById('tpl-example-panel').style.display='none';
+}
+
+function renderShare(){
+  var el=document.getElementById('share-output');
+  if(!schedule.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">📤</div><div class="empty-title">Generate a batch first</div></div>';return;}
+  var s=cfg();
+  var activeFriends=friends.filter(function(f){
+    return schedule[0].orders.some(function(o){return o.friend.id===f.id;});
+  });
+  el.innerHTML=activeFriends.map(function(friend){
+    var msg=buildFriendMsg(friend,s.prefix,s.domain);
+    if(!msg)return '';
+    var o=schedule[0].orders.find(function(o){return o.friend.id===friend.id;});
+    var itemCount=o ? o.items.length : 0;
+    var ci=colorFor(friend);
+    return '<div class="export-friend-card">'+
+      '<div class="export-friend-header">'+
+        '<div class="flex items-center gap-10">'+
+          '<div style="width:32px;height:32px;border-radius:50%;background:'+COLORS[ci]+'22;color:'+COLORS[ci]+';display:flex;align-items:center;justify-content:center;font-family:\'Space Mono\',monospace;font-size:9px;font-weight:700;">'+initials(friend.name)+'</div>'+
+          '<div><div style="font-weight:600;font-size:13px;">'+eh(friend.name)+'</div><div class="text-sm text-muted">'+itemCount+' item'+(itemCount!==1?'s':'')+' generated in this batch</div></div>'+
+        '</div>'+
+        '<div class="flex gap-8 items-center">'+
+          '<span class="copy-success" id="cs-'+friend.id+'">✓ Copied!</span>'+
+          '<button class="btn btn-sm btn-success" onclick="copyMsg('+friend.id+',`'+ej(msg)+'`)">'+
+            '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy Message'+
+          '</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="export-msg" id="msg-'+friend.id+'">'+eh(msg)+'</div>'+
+    '</div>';
+  }).join('');
+}
+
+function copyMsg(id,msg){
+  navigator.clipboard.writeText(msg).then(function(){
+    var el=document.getElementById('cs-'+id);
+    el.style.display='inline';
+    setTimeout(function(){el.style.display='none';},2200);
+  }).catch(function(){
+    var r=document.createRange();
+    r.selectNode(document.getElementById('msg-'+id));
+    window.getSelection().removeAllRanges();window.getSelection().addRange(r);
+    document.execCommand('copy');window.getSelection().removeAllRanges();
+  });
+}
+
+// ===================== INIT =====================
+(function(){
+  var t=new Date();
+  var pad=function(n){return String(n).padStart(2,'0');};
+  var todayStr=t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());
+  document.getElementById('ext-date').value=todayStr;
+  
+  // Render initial empty state before Firebase loads
+  renderFriends();renderBrand('viblizz');renderBrand('domora');renderExtOrders();updateStats();
+  populateTrackerFilter();
+})();
+
+// ===================== FIREBASE CLOUD SYNC =====================
+var saveToFirebase = function() {}; // Placeholder until Firebase loads
+
+import("https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js").then(function(appModule) {
+  import("https://www.gstatic.com/firebasejs/12.12.1/firebase-database.js").then(function(dbModule) {
+    
+    const firebaseConfig = {
+      apiKey: "AIzaSyCfEiaEaz8HDPRW4iQIgWKzHqnfvvSK1Nk",
+      authDomain: "review-manager-e06a2.firebaseapp.com",
+      databaseURL: "https://review-manager-e06a2-default-rtdb.firebaseio.com",
+      projectId: "review-manager-e06a2",
+      storageBucket: "review-manager-e06a2.firebasestorage.app",
+      messagingSenderId: "30151527967",
+      appId: "1:30151527967:web:4b52a287b4b10c7cdc4f2a"
+    };
+
+    const app = appModule.initializeApp(firebaseConfig);
+    const db = dbModule.getDatabase(app);
+    const dbRef = dbModule.ref(db, 'managerData');
+    
+    const statusBadge = document.getElementById('cloud-status-badge');
+
+    let isInitialLoad = true;
+
+    // 1. Fetch data ONCE on load (Fixes the typing focus bug)
+    dbModule.get(dbRef).then(function(snapshot) {
+      if (snapshot.exists()) {
+        const data = snapshot.val();
+        viblizz = data.viblizz || [];
+        domora = data.domora || [];
+        friends = data.friends || [{id:1, name:'', active:true}];
+        nextFriendId = data.nextFriendId || 2;
+        schedule = data.schedule || [];
+        trackerData = data.trackerData || {};
+        externalOrders = data.externalOrders || [];
+        nextExtId = data.nextExtId || 1;
+
+        // Re-render everything once with the cloud data
+        renderBrand('viblizz');
+        renderBrand('domora');
+        renderFriends();
+        renderSchedule();
+        renderTracker();
+        renderExtOrders();
+        updateStats();
+        populateTrackerFilter();
+      }
+      
+      isInitialLoad = false;
+      statusBadge.classList.add('active');
+      statusBadge.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg> Cloud Synced';
+      
+    }).catch(function(error) {
+      console.error("Firebase fetch error:", error);
+      statusBadge.innerHTML = '❌ Sync Error';
+    });
+
+    // 2. Function to push local changes to the cloud
+    saveToFirebase = function() {
+      if (isInitialLoad) return; 
+      
+      statusBadge.classList.remove('active');
+      statusBadge.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Saving...';
+      
+      dbModule.set(dbRef, {
+        viblizz: viblizz,
+        domora: domora,
+        friends: friends,
+        nextFriendId: nextFriendId,
+        schedule: schedule,
+        trackerData: trackerData,
+        externalOrders: externalOrders,
+        nextExtId: nextExtId
+      }).then(function() {
+          statusBadge.classList.add('active');
+          statusBadge.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg> Cloud Synced';
+      }).catch(function() {
+          statusBadge.classList.remove('active');
+          statusBadge.innerHTML = '❌ Sync Error';
+      });
+    };
+    
+  });
+}).catch(function(err) {
+    document.getElementById('cloud-status-badge').innerHTML = '❌ Sync Error';
+    console.error("Firebase load failed:", err);
+});
+</script>
+</body>
+</html>
